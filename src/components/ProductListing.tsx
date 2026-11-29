@@ -77,7 +77,7 @@ export default async function ProductListing({
           <Link
             href={
               page === 2
-                ? "/products"
+                ? "/"
                 : `/products/page/${page - 1}`
             }
             className="rounded border px-4 py-2"
