@@ -1,80 +1,112 @@
 import Image from "next/image";
 import Link from "next/link";
+import AddToCartButton from "@/components/AddToCartButton";
+
 type ProductCardProps = {
+  id: number;
   slug: string;
   name: string;
   price: number;
-  originalPrice: number ;
+  originalPrice: number | null;
   category: string;
   imageUrl: string;
+  unit: string | null;
+  stock: number;
+  showAddToCart?: boolean;
 };
 
 export default function ProductCard({
+  id,
   slug,
   name,
   price,
   originalPrice,
   category,
   imageUrl,
+  unit,
+  stock,
+  showAddToCart = true,
 }: ProductCardProps) {
-  const discount = Math.round(
-    ((originalPrice - price) / originalPrice) * 100
-  );
   const safeImageUrl =
-  imageUrl?.trim() ||
-  "https://placehold.co/600x600/F8F7F2/176B45/png?text=Product";
+    imageUrl?.trim() ||
+    "https://placehold.co/600x600/F8F7F2/176B45/png?text=Product";
+
+  const discount =
+    originalPrice !== null && originalPrice > price
+      ? Math.round(((originalPrice - price) / originalPrice) * 100)
+      : 0;
+
+  const outOfStock = stock <= 0;
 
   return (
-    
-<div className="flex h-full flex-col overflow-hidden rounded-xl border bg-white p-3">
-  {/* Product image */}
-  <Link
-    href={`/products/${slug}`}
-    className="relative mb-3 block aspect-square overflow-hidden rounded-lg bg-gray-50"
-  >
-    <Image
-      src={safeImageUrl}
-      alt={name}
-      fill
-      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-      className="object-contain p-3"
-    />
-  </Link>
+    <article className="group relative flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-3 transition hover:-translate-y-1 hover:shadow-md has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-[#176B45]">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-[#F8F7F2]">
+        <Image
+          src={safeImageUrl}
+          alt={name}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+        />
 
-  {/* Product information */}
-  <div className="flex flex-1 flex-col">
-    <p className="mb-1 text-xs text-gray-500">
-      {category}
-    </p>
+        <div className="absolute left-2 top-2 flex flex-wrap gap-1">
+          <span className="rounded-md bg-[#176B45] px-2 py-1 text-xs font-medium text-white">
+            {category}
+          </span>
+          {discount > 0 && (
+            <span className="rounded-md bg-[#F4A340] px-2 py-1 text-xs font-semibold text-[#25352D]">
+              {discount}% OFF
+            </span>
+          )}
+          {outOfStock && (
+            <span className="rounded-md bg-gray-700 px-2 py-1 text-xs font-medium text-white">
+              Out of stock
+            </span>
+          )}
+        </div>
+      </div>
 
-    <Link href={`/products/${slug}`}>
-      <h2 className="line-clamp-2 min-h-12 text-sm font-semibold">
-        {name}
-      </h2>
-    </Link>
+      <div className="flex flex-1 flex-col pt-3">
+        <h3 className="line-clamp-2 min-h-12 font-semibold">
+          <Link
+            href={`/products/${slug}`}
+            className="outline-none after:absolute after:inset-0"
+          >
+            {name}
+          </Link>
+        </h3>
 
-    <div className="mt-2 flex items-center gap-2">
-      <span className="font-bold text-green-700">
-        ₹{price.toFixed(2)}
-      </span>
+        <div className="mt-2 flex items-center gap-2 border-t border-gray-100 pt-2">
+          {discount > 0 && originalPrice !== null && (
+            <span className="text-xs text-gray-400 line-through">
+              ₹{originalPrice.toFixed(2)}
+            </span>
+          )}
+          <span className="font-bold text-[#176B45]">₹{price.toFixed(2)}</span>
+          {unit && (
+            <span className="ml-auto truncate text-xs text-gray-500">
+              {unit}
+            </span>
+          )}
+        </div>
 
-      {originalPrice !== null && (
-        <span className="text-xs text-gray-400 line-through">
-          ₹{originalPrice.toFixed(2)}
-        </span>
-      )}
-    </div>
-
-    {/* Add to Cart stays at the bottom */}
-    <div className="mt-auto pt-4">
-      <button
-        className="w-full rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800"
-      >
-        Add to Cart
-      </button>
-    </div>
-  </div>
-</div>
-
+        {showAddToCart && (
+          <div className="relative z-10 mt-auto pt-3">
+            <AddToCartButton
+              product={{
+                id,
+                slug,
+                name,
+                price,
+                originalPrice,
+                imageUrl: safeImageUrl,
+                unit,
+                stock,
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </article>
   );
 }

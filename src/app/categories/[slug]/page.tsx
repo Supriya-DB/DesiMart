@@ -92,6 +92,9 @@ export default async function CategoryPage({
           <div className="grid grid-cols-2 items-stretch gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (
               <ProductCard
+              id={product.id}
+              unit={product.unit}
+              stock={product.stock}
                 key={product.id}
                 slug={product.slug}
                 name={product.name}

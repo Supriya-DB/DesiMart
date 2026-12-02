@@ -30,6 +30,7 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
         slug: product.slug,
         name: product.name,
         price: product.price,
+        originalPrice: product.price,
         imageUrl: product.imageUrl,
         unit: product.unit,
         maxStock: product.stock,

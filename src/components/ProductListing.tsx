@@ -53,10 +53,14 @@ export default async function ProductListing({
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard
+            id={product.id}
+            unit={product.unit}
+            stock={product.stock}
               key={product.id}
               slug={product.slug}
               name={product.name}
               price={Number(product.price)}
+              showAddToCart={false}
               originalPrice={
                 product.originalPrice === null
                   ? null

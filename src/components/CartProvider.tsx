@@ -8,6 +8,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { CartItem } from "@/types/cart";
+import type { ValidatedLine } from "@/types/cart-validation";
+import { formatPaise, toPaise } from "@/lib/money";
 
 const STORAGE_KEY = "desimart-cart";
 const EMPTY_CART: CartItem[] = [];
@@ -28,6 +30,7 @@ function isValidItem(value: unknown): value is CartItem {
     typeof v.slug === "string" &&
     typeof v.name === "string" &&
     typeof v.price === "number" &&
+    (v.originalPrice === null || typeof v.originalPrice === "number") &&
     typeof v.imageUrl === "string" &&
     (v.unit === null || typeof v.unit === "string") &&
     Number.isInteger(v.quantity) &&
@@ -72,7 +75,6 @@ function getServerSnapshot(): CartItem[] {
 function subscribe(listener: () => void) {
   listeners.add(listener);
 
-  // Keeps other open tabs in sync
   function onStorage(event: StorageEvent) {
     if (event.key === STORAGE_KEY || event.key === null) {
       cart = parseCart(event.newValue);
@@ -98,8 +100,18 @@ function setCart(next: CartItem[]) {
   }
   emit();
 }
-
-/* ---------- "Has the browser taken over?" flag ---------- */
+function sameItem(a: CartItem, b: CartItem): boolean {
+  return (
+    a.name === b.name &&
+    a.slug === b.slug &&
+    a.imageUrl === b.imageUrl &&
+    a.unit === b.unit &&
+    a.price === b.price &&
+    a.originalPrice === b.originalPrice &&
+    a.quantity === b.quantity &&
+    a.maxStock === b.maxStock
+  );
+}
 
 const subscribeNoop = () => () => {};
 
@@ -110,6 +122,9 @@ type CartContextValue = {
   isHydrated: boolean;
   totalQuantity: number;
   addItem: (item: Omit<CartItem, "quantity">, quantity: number) => AddResult;
+  updateQuantity: (productId: number, quantity: number) => void;
+  removeItem: (productId: number) => void;
+    reconcile: (lines: ValidatedLine[]) => string[];
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -121,7 +136,6 @@ export default function CartProvider({
 }) {
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  // false on the server and during hydration, true afterwards
   const isHydrated = useSyncExternalStore(
     subscribeNoop,
     () => true,
@@ -144,7 +158,13 @@ export default function CartProvider({
         existing
           ? current.map((i) =>
               i.productId === item.productId
-                ? { ...i, quantity: finalQty, maxStock: item.maxStock, price: item.price }
+                ? {
+                    ...i,
+                    quantity: finalQty,
+                    maxStock: item.maxStock,
+                    price: item.price,
+                    originalPrice: item.originalPrice,
+                  }
                 : i
             )
           : [...current, { ...item, quantity: finalQty }]
@@ -155,14 +175,108 @@ export default function CartProvider({
     []
   );
 
+  const updateQuantity = useCallback((productId: number, quantity: number) => {
+    const current = getSnapshot();
+    const item = current.find((i) => i.productId === productId);
+    if (!item) return;
+
+    const clamped = Math.min(Math.max(1, Math.floor(quantity)), item.maxStock);
+    if (clamped === item.quantity) return;
+
+    setCart(
+      current.map((i) =>
+        i.productId === productId ? { ...i, quantity: clamped } : i
+      )
+    );
+  }, []);
+
+  const removeItem = useCallback((productId: number) => {
+    const current = getSnapshot();
+    setCart(current.filter((i) => i.productId !== productId));
+  }, []);
+    const reconcile = useCallback((lines: ValidatedLine[]): string[] => {
+    const current = getSnapshot();
+    const byId = new Map(lines.map((line) => [line.productId, line]));
+    const messages: string[] = [];
+    const next: CartItem[] = [];
+
+    for (const item of current) {
+      const line = byId.get(item.productId);
+
+      // Not part of this check (for example added while it was running)
+      if (!line) {
+        next.push(item);
+        continue;
+      }
+
+      if (line.status === "unavailable") {
+        messages.push(
+          `${item.name} is no longer available and was removed from your cart.`
+        );
+        continue;
+      }
+
+      if (line.status === "out_of_stock") {
+        messages.push(
+          `${item.name} is out of stock and was removed from your cart.`
+        );
+        continue;
+      }
+
+      if (!("stock" in line)) {
+        next.push(item);
+        continue;
+      }
+
+      const quantity = Math.min(item.quantity, line.stock);
+      if (quantity < item.quantity) {
+        messages.push(
+          `Only ${line.stock} of ${item.name} available. Quantity changed from ${item.quantity} to ${quantity}.`
+        );
+      }
+      if (line.price !== item.price) {
+        messages.push(
+          `Price of ${line.name} changed from ${formatPaise(toPaise(item.price))} to ${formatPaise(toPaise(line.price))}.`
+        );
+      }
+
+      next.push({
+        ...item,
+        name: line.name,
+        slug: line.slug,
+        imageUrl: line.imageUrl,
+        unit: line.unit,
+        price: line.price,
+        originalPrice: line.originalPrice,
+        maxStock: line.stock,
+        quantity,
+      });
+    }
+
+    const changed =
+      next.length !== current.length ||
+      next.some((item, index) => !sameItem(item, current[index]));
+
+    if (changed) setCart(next);
+    return messages;
+  }, []);
+
   const totalQuantity = useMemo(
     () => items.reduce((sum, i) => sum + i.quantity, 0),
     [items]
   );
 
-  const value = useMemo(
-    () => ({ items, isHydrated, totalQuantity, addItem }),
-    [items, isHydrated, totalQuantity, addItem]
+    const value = useMemo(
+    () => ({
+      items,
+      isHydrated,
+      totalQuantity,
+      addItem,
+      updateQuantity,
+      removeItem,
+      reconcile,
+    }),
+    [items, isHydrated, totalQuantity, addItem, updateQuantity, removeItem, reconcile]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

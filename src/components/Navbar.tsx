@@ -4,11 +4,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/CartProvider";
+import { useAuthUser } from "@/lib/useAuthUser";
+import { logoutUser } from "@/app/login/actions";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { totalQuantity, isHydrated } = useCart();
   const cartCount = isHydrated ? totalQuantity : 0;
+    const { user, isLoading, clearUser } = useAuthUser();
+  const firstName = user?.name.split(" ")[0] ?? "";
+
+  async function handleLogout() {
+    setMenuOpen(false);
+    clearUser();
+    await logoutUser();
+  }
 
   return (
     <nav className="bg-[#176B45] text-white shadow-lg px-4 py-4">
@@ -29,7 +39,22 @@ export default function Navbar() {
           </span>
           )}
           </Link>
-          <Link href="/login" className="hover:text-[#F4A340]">Login</Link>
+          <div className="flex w-44 items-center justify-end">
+  {isLoading ? (
+    <span aria-hidden="true" className="h-5 w-20 animate-pulse rounded bg-white/20" />
+  ) : user ? (
+    <div className="flex items-center gap-3">
+      <span className="max-w-[6.5rem] truncate text-sm">Hi, {firstName}</span>
+      <form action={handleLogout}>
+        <button type="submit" className="hover:text-[#F4A340]">
+          Logout
+        </button>
+      </form>
+    </div>
+  ) : (
+    <Link href="/login" className="hover:text-[#F4A340]">Login</Link>
+  )}
+</div>
         </div>
 
         <button
@@ -49,7 +74,18 @@ export default function Navbar() {
           <Link href="/cart" onClick={() => setMenuOpen(false)}>
           Cart{cartCount > 0 ? ` (${cartCount})` : ""}
           </Link>
-          <Link href="/login" onClick={() => setMenuOpen(false)}>Login</Link>
+          {isLoading ? (
+  <span aria-hidden="true" className="h-5 w-24 animate-pulse rounded bg-white/20" />
+) : user ? (
+  <>
+    <span className="truncate text-sm text-white/80">Hi, {firstName}</span>
+    <form action={handleLogout}>
+      <button type="submit" className="text-left">Logout</button>
+    </form>
+  </>
+) : (
+  <Link href="/login" onClick={() => setMenuOpen(false)}>Login</Link>
+)}
         </div>
       )}
     </nav>
