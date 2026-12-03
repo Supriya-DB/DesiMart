@@ -3,6 +3,7 @@ import "dotenv/config";
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { productImages } from "./product-images";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL!,
@@ -191,6 +192,7 @@ function createSlug(name: string) {
     .replace(/^-|-$/g, "");
 }
 
+
 async function main() {
   let productNumber = 0;
 
@@ -214,8 +216,11 @@ async function main() {
       const slug = createSlug(name);
       const sku = `DM-${String(productNumber).padStart(3, "0")}`;
 
-      const imageUrl =
-        `https://placehold.co/600x600/F8F7F2/176B45/png?text=${encodeURIComponent(name)}`;
+        const imageUrl = productImages[name];
+
+  if (!imageUrl) {
+    throw new Error(`Missing image mapping for ${name}`);
+  }
 
       const productData = {
         name,

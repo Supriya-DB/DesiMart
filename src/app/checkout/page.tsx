@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import CheckoutView from "../../components/CheckoutView";
+import CheckoutView from "@/components/CheckoutView";
 
 export default async function CheckoutPage() {
   const user = await getCurrentUser();
@@ -15,7 +15,7 @@ export default async function CheckoutPage() {
       <p className="mb-6 mt-1 text-sm text-gray-500">
         Signed in as {user.name}
       </p>
-      <CheckoutView />
+      <CheckoutView defaultName={user.name} />
     </main>
   );
 }

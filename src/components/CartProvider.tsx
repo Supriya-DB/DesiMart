@@ -125,6 +125,7 @@ type CartContextValue = {
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
     reconcile: (lines: ValidatedLine[]) => string[];
+      clearCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -193,6 +194,9 @@ export default function CartProvider({
   const removeItem = useCallback((productId: number) => {
     const current = getSnapshot();
     setCart(current.filter((i) => i.productId !== productId));
+  }, []);
+    const clearCart = useCallback(() => {
+    setCart(EMPTY_CART);
   }, []);
     const reconcile = useCallback((lines: ValidatedLine[]): string[] => {
     const current = getSnapshot();
@@ -266,7 +270,7 @@ export default function CartProvider({
     [items]
   );
 
-    const value = useMemo(
+      const value = useMemo(
     () => ({
       items,
       isHydrated,
@@ -275,8 +279,9 @@ export default function CartProvider({
       updateQuantity,
       removeItem,
       reconcile,
+      clearCart,
     }),
-    [items, isHydrated, totalQuantity, addItem, updateQuantity, removeItem, reconcile]
+    [items, isHydrated, totalQuantity, addItem, updateQuantity, removeItem, reconcile, clearCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
