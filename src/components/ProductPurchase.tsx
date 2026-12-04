@@ -3,6 +3,7 @@
 import { useState } from "react";
 import QuantitySelector from "@/components/QuantitySelector";
 import { useCart } from "@/components/CartProvider";
+import { useRouter } from "next/navigation";
 
 type ProductPurchaseProps = {
   product: {
@@ -18,6 +19,7 @@ type ProductPurchaseProps = {
 
 export default function ProductPurchase({ product }: ProductPurchaseProps) {
   const { addItem } = useCart();
+    const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
 
@@ -62,8 +64,11 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
         >
           Add to Cart
         </button>
-        <button
+                <button
           type="button"
+          onClick={() =>
+            router.push(`/checkout?buyNow=${product.id}&qty=${quantity}`)
+          }
           disabled={!inStock}
           className="flex-1 rounded-lg bg-[#F4A340] px-4 py-3 font-semibold text-[#25352D] hover:bg-[#e8952f] disabled:cursor-not-allowed disabled:bg-gray-300"
         >

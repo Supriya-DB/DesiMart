@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { formatPaise, toPaise } from "@/lib/money";
+import PayNowButton from "@/components/PayNowButton";
 
 type OrderPageProps = {
   params: Promise<{
@@ -106,10 +107,19 @@ export default async function OrderPage({ params }: OrderPageProps) {
           </span>
         </div>
 
-        {order.paymentStatus === "UNPAID" && (
+                {order.paymentStatus === "UNPAID" && order.status === "PENDING" && (
+          <div className="mt-5">
+            <p className="mb-3 text-sm text-gray-600">
+              Your order is waiting for payment. Complete it to confirm your
+              order.
+            </p>
+            <PayNowButton orderId={order.id} />
+          </div>
+        )}
+
+        {order.paymentStatus === "PAID" && (
           <p className="mt-3 text-xs text-gray-500">
-            Payment has not been collected yet. Online payment is added in a
-            later step.
+            Payment received. Thank you!
           </p>
         )}
       </section>
