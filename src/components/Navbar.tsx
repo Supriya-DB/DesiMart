@@ -93,7 +93,7 @@ export default function Navbar() {
       className="bg-[#176B45] px-3 py-2 text-white shadow-lg md:px-4 md:py-4"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-1">
-        <Link href="/" className="shrink-0 text-lg font-bold md:text-2xl">
+        <Link href="/" className="shrink-0 text-xl font-bold md:text-2xl">
           Desi<span className="text-[#F4A340]">Mart</span>
         </Link>
 

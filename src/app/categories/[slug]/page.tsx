@@ -90,7 +90,7 @@ export default async function CategoryPage({
       ) : (
         <>
           <div className="grid grid-cols-2 items-stretch gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
+            {products.map((product, index) => (
               <ProductCard
               id={product.id}
               unit={product.unit}
@@ -109,6 +109,8 @@ export default async function CategoryPage({
                   product.images[0]?.url?.trim() ||
                   "https://placehold.co/600x600/F8F7F2/176B45/png?text=Product"
                 }
+                preload={index === 0}
+                eager={index < 4}
               />
             ))}
           </div>

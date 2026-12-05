@@ -51,7 +51,7 @@ export default async function ProductListing({
         <p>No products available.</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {products.map((product) => (
+          {products.map((product,index) => (
             <ProductCard
             id={product.id}
             unit={product.unit}
@@ -71,6 +71,8 @@ export default async function ProductListing({
                 product.images[0]?.url ??
                 "https://placehold.co/600x600?text=Product"
               }
+              preload={index === 0}
+              eager={index < 4}
             />
           ))}
         </div>

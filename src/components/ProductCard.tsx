@@ -13,6 +13,8 @@ type ProductCardProps = {
   unit: string | null;
   stock: number;
   showAddToCart?: boolean;
+  preload?: boolean;
+  eager?: boolean;
 };
 
 export default function ProductCard({
@@ -26,6 +28,8 @@ export default function ProductCard({
   unit,
   stock,
   showAddToCart = true,
+  preload = false,
+  eager = false
 }: ProductCardProps) {
   const safeImageUrl =
     imageUrl?.trim() ||
@@ -45,8 +49,11 @@ export default function ProductCard({
           src={safeImageUrl}
           alt={name}
           fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          sizes="(max-width: 640px) calc((100vw - 72px) / 2), (max-width: 1024px) 30vw, 22vw"
           className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+          preload={preload}
+          loading={preload ? "eager" : "lazy"}
+          fetchPriority={preload ? "high" : "auto"}
         />
 
         <div className="absolute left-2 top-2 flex flex-wrap gap-1">
@@ -67,18 +74,18 @@ export default function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col pt-3">
-        <h3 className="line-clamp-2 min-h-12 font-semibold">
+        <h2 className="line-clamp-2 min-h-12 font-semibold">
           <Link
             href={`/products/${slug}`}
             className="outline-none after:absolute after:inset-0"
           >
             {name}
           </Link>
-        </h3>
+        </h2>
 
         <div className="mt-2 flex items-center gap-2 border-t border-gray-100 pt-2">
           {discount > 0 && originalPrice !== null && (
-            <span className="text-xs text-gray-400 line-through">
+            <span className="text-xs text-gray-600 line-through">
               ₹{originalPrice.toFixed(2)}
             </span>
           )}
